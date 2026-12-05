@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""استخراج قیمت دلار و لیر از arzdigital.com"""
+"""استخراج قیمت دلار، لیر، طلای ۱۸ عیار و سکه از arzdigital.com"""
 
 import json
 import re
@@ -22,7 +22,11 @@ HEADERS = {
     "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
 }
 
-URL = "https://arzdigital.com/currencies/"
+URLS = {
+    "currencies": "https://arzdigital.com/currencies/",
+    "gold": "https://arzdigital.com/gold/",
+    "coins": "https://arzdigital.com/gold-coins/",
+}
 
 
 def fa_to_en(text: str) -> str:
@@ -42,7 +46,20 @@ def parse_price(text: str) -> int | None:
         return None
 
 
+def fetch_html(session: requests.Session, url: str) -> str | None:
+    try:
+        resp = session.get(url, headers=HEADERS, timeout=30)
+        resp.raise_for_status()
+        return resp.text
+    except requests.RequestException as e:
+        print(f"خطا در دریافت {url}: {e}", file=sys.stderr)
+        return None
+
+
 def find_price(html: str, *keywords: str) -> int | None:
+    """جستجوی قیمت در جدول بر اساس کلمات کلیدی نام"""
+    if not html:
+        return None
     soup = BeautifulSoup(html, "html.parser")
     table = soup.select_one("table.arz-asset-table") or soup.find("table")
     if not table:
@@ -62,22 +79,22 @@ def find_price(html: str, *keywords: str) -> int | None:
 
 
 def main() -> int:
-    try:
-        resp = requests.get(URL, headers=HEADERS, timeout=30)
-        resp.raise_for_status()
-    except requests.RequestException as e:
-        print(f"خطا در دریافت صفحه: {e}", file=sys.stderr)
-        return 1
+    session = requests.Session()
 
-    html = resp.text
-    dollar = find_price(html, "دلار")
-    lira = find_price(html, "لیر")
+    currencies_html = fetch_html(session, URLS["currencies"])
+    gold_html = fetch_html(session, URLS["gold"])
+    coins_html = fetch_html(session, URLS["coins"])
+
+    dollar = find_price(currencies_html, "دلار")
+    lira = find_price(currencies_html, "لیر")
+    gold18 = find_price(gold_html, "۱۸") or find_price(gold_html, "18")
+    coin = find_price(coins_html, "تمام") or find_price(coins_html, "امامی")
 
     result = {
         "dollar": f"{dollar:,}" if dollar else None,
         "lira": f"{lira:,}" if lira else None,
-        "gold18": None,
-        "coin": None,
+        "gold18": f"{gold18:,}" if gold18 else None,
+        "coin": f"{coin:,}" if coin else None,
         "last_update": datetime.now().isoformat(),
     }
 
@@ -85,7 +102,7 @@ def main() -> int:
         json.dump(result, f, ensure_ascii=False, indent=2)
 
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if (dollar or lira) else 1
+    return 0 if any([dollar, lira, gold18, coin]) else 1
 
 
 if __name__ == "__main__":
