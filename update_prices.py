@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""استخراج قیمت دلار، لیر، طلای ۱۸ عیار و سکه از arzdigital.com"""
+"""استخراج قیمت دلار و لیر از arzdigital.com"""
 
 import json
 import re
@@ -66,7 +66,7 @@ def main() -> int:
         resp = requests.get(URL, headers=HEADERS, timeout=30)
         resp.raise_for_status()
     except requests.RequestException as e:
-        print(f"❌ خطا در دریافت صفحه: {e}", file=sys.stderr)
+        print(f"خطا در دریافت صفحه: {e}", file=sys.stderr)
         return 1
 
     html = resp.text
