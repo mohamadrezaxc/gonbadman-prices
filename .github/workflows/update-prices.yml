@@ -2,12 +2,11 @@ name: Update Prices
 
 on:
   schedule:
-    # هر ۶ ساعت یکبار (UTC)
-    - cron: "0 */6 * * *"
-  workflow_dispatch:  # اجرای دستی از تب Actions
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
 
 permissions:
-  contents: write  # برای commit و push
+  contents: write
 
 jobs:
   update:
@@ -23,8 +22,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
-          pip install requests beautifulsoup4
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 playwright
+          python -m playwright install chromium --with-deps
 
       - name: Run price scraper
         run: python update_prices.py
