@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""
-استخراج قیمت دلار، لیر، طلای ۱۸ عیار و سکه از arzdigital.com
-خروجی: prices.json
-"""
+"""استخراج قیمت دلار، لیر، طلای ۱۸ عیار و سکه از arzdigital.com"""
 
 import json
 import re
@@ -25,7 +22,6 @@ HEADERS = {
     "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
 }
 
-# فقط صفحه‌ای که همه داده‌های لازم را دارد
 URL = "https://arzdigital.com/currencies/"
 
 
@@ -46,23 +42,18 @@ def parse_price(text: str) -> int | None:
         return None
 
 
-def find_price_in_table(html: str, *keywords: str) -> int | None:
-    """جستجوی قیمت در جدول صفحه بر اساس کلمات کلیدی نام ارز"""
+def find_price(html: str, *keywords: str) -> int | None:
     soup = BeautifulSoup(html, "html.parser")
     table = soup.select_one("table.arz-asset-table") or soup.find("table")
     if not table:
         return None
-
     tbody = table.find("tbody") or table
     for tr in tbody.find_all("tr"):
         cells = tr.find_all("td")
         if len(cells) < 3:
             continue
-
-        # نام ارز معمولاً در ستون دوم است
         name_tag = cells[1].select_one(".arz-asset-table__asset b") or cells[1].find("b")
         name = (name_tag or cells[1]).get_text(strip=True)
-
         if all(kw in name for kw in keywords):
             price = parse_price(cells[2].get_text(" ", strip=True))
             if price:
@@ -79,21 +70,14 @@ def main() -> int:
         return 1
 
     html = resp.text
-
-    # استخراج هر قیمت با کلمات کلیدی مناسب
-    dollar = find_price_in_table(html, "دلار")
-    lira = find_price_in_table(html, "لیر")
-    # طلای ۱۸ عیار در صفحه currencies نیست، بنابراین فعلاً None می‌ماند
-    # در صورت نیاز باید صفحه gold را جداگانه بررسی کرد
-    gold18 = None
-    # سکه تمام معمولاً در صفحه coins است، اینجا هم None
-    coin = None
+    dollar = find_price(html, "دلار")
+    lira = find_price(html, "لیر")
 
     result = {
         "dollar": f"{dollar:,}" if dollar else None,
         "lira": f"{lira:,}" if lira else None,
-        "gold18": f"{gold18:,}" if gold18 else None,
-        "coin": f"{coin:,}" if coin else None,
+        "gold18": None,
+        "coin": None,
         "last_update": datetime.now().isoformat(),
     }
 
